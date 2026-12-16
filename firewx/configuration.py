@@ -26,6 +26,7 @@ class Config:
         return self.data.get(key)
 
     def __getstate__(self): return self.data
+    
     def __setstate__(self, state): object.__setattr__(self, "data", state)
 
 
