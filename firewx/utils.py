@@ -1,6 +1,7 @@
 import time
 import logging
 import pytz
+import numpy as np
 from timezonefinder import TimezoneFinder
 from datetime import datetime
 from functools import wraps, lru_cache
@@ -77,3 +78,23 @@ def get_timezone_UTC_offset(lat: float, long: float) -> float:
     tz = pytz.timezone(tz_str)
     tz_offset = tz.localize(datetime(2024, 1, 1)).utcoffset()
     return tz_offset.total_seconds() / 3600
+
+
+def get_iter_coordinates(latitude_values, longitude_values):
+    """
+    Returns an iterator that iterates over all lat/lon pairs.
+    """
+
+    longitude_ndim = len(longitude_values.shape)
+    latitude_ndim = len(latitude_values.shape)
+
+    if (longitude_ndim == 1) and (latitude_ndim == 1):
+        coordinate_mesh = np.meshgrid(latitude_values, longitude_values, indexing="ij")
+        return zip(coordinate_mesh[0].flatten(), coordinate_mesh[1].flatten())
+    elif (longitude_ndim == 2) and (latitude_ndim == 2):
+        return zip(latitude_values.flatten(), longitude_values.flatten())
+    else:
+        raise ValueError(
+            "Latitude and longitude coordinates must both be 1D or both be 2D; "
+            f"got {latitude_ndim}D and {longitude_ndim}D."
+        )

@@ -2,7 +2,7 @@ import logging
 import numpy as np
 
 from .configuration import get_config
-from .utils import initialize_logger, track_execution_time
+from .utils import initialize_logger, track_execution_time, get_iter_coordinates
 from .data_classes import DatasetFull, DatasetLocation
 from .fire_season import compute_fire_season_mask
 from .fwi import compute_fwi
@@ -20,8 +20,8 @@ def main():
     dataset = DatasetFull(config)
     logging.info(f"Success!\n")
 
-    # Define iterator for all lat/lon pairs
-    iter_coordinates = zip(dataset.latitude_values.flatten(), dataset.longitude_values.flatten())
+    # Define iterator for all lat/lon pairs 
+    iter_coordinates = get_iter_coordinates(dataset.latitude_values, dataset.longitude_values)
 
     # Loop over all years and locations
     fire_weather_indices_dataframe_list = []
@@ -34,15 +34,13 @@ def main():
         # Preprocess the data at this location
         dataset_loc.process_data_for_location()
 
-        for year in np.arange(config.start_year, config.final_year):
+        # Compute fire season mask
+        dataset_loc.fire_season_mask = compute_fire_season_mask(config, dataset_loc)
 
-            # Compute fire season mask
-            dataset_loc.fire_season_mask = compute_fire_season_mask(config, dataset_loc)
-
-            # Compute fire weather indices
-            fire_weather_indices_dataframe_list.append(
-                compute_fwi(config, dataset_loc)
-                )
+        # Compute fire weather indices
+        fire_weather_indices_dataframe_list.append(
+            compute_fwi(config, dataset_loc)
+            )
 
     # Concatenate all location FWIs into single Dataset
 
