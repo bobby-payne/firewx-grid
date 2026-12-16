@@ -80,9 +80,9 @@ def get_timezone_UTC_offset(lat: float, long: float) -> float:
     return tz_offset.total_seconds() / 3600
 
 
-def get_iter_coordinates(latitude_values, longitude_values):
+def get_coordinate_pairs(latitude_values, longitude_values):
     """
-    Returns an iterator that iterates over all lat/lon pairs.
+    Returns a list of all lat/lon pairs.
     """
 
     longitude_ndim = len(longitude_values.shape)
@@ -90,9 +90,9 @@ def get_iter_coordinates(latitude_values, longitude_values):
 
     if (longitude_ndim == 1) and (latitude_ndim == 1):
         coordinate_mesh = np.meshgrid(latitude_values, longitude_values, indexing="ij")
-        return zip(coordinate_mesh[0].flatten(), coordinate_mesh[1].flatten())
+        return list(zip(coordinate_mesh[0].flatten(), coordinate_mesh[1].flatten()))
     elif (longitude_ndim == 2) and (latitude_ndim == 2):
-        return zip(latitude_values.flatten(), longitude_values.flatten())
+        return list(zip(latitude_values.flatten(), longitude_values.flatten()))
     else:
         raise ValueError(
             "Latitude and longitude coordinates must both be 1D or both be 2D; "

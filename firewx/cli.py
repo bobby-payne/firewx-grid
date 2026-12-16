@@ -2,7 +2,7 @@ import logging
 import numpy as np
 
 from .configuration import get_config
-from .utils import initialize_logger, track_execution_time, get_iter_coordinates
+from .utils import initialize_logger, track_execution_time, get_coordinate_pairs
 from .data_classes import DatasetFull, DatasetLocation
 from .fire_season import compute_fire_season_mask
 from .fwi import compute_fwi
@@ -21,12 +21,12 @@ def main():
     logging.info(f"Success!\n")
 
     # Define iterator for all lat/lon pairs 
-    iter_coordinates = get_iter_coordinates(dataset.latitude_values, dataset.longitude_values)
+    coordinate_pairs = get_coordinate_pairs(dataset.latitude_values, dataset.longitude_values)
 
     # Loop over all years and locations
     fire_weather_indices_dataframe_list = []
 
-    for (latitude, longitude) in iter_coordinates:
+    for (latitude, longitude) in coordinate_pairs:
 
         # create dataset object specifically for the given location
         dataset_loc = DatasetLocation(dataset, latitude, longitude)
