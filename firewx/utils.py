@@ -3,7 +3,7 @@ import logging
 import pytz
 from timezonefinder import TimezoneFinder
 from datetime import datetime
-from functools import wraps
+from functools import wraps, lru_cache
 from pathlib import Path
 
 
@@ -45,6 +45,14 @@ def track_execution_time(func):
     return inner_function
 
 
+@lru_cache(maxsize=1)
+def _get_timezone_finder() -> TimezoneFinder:
+    """
+    Helper function that caches a TimezoneFinder instance so that it's not recreated multiple times (slow).
+    """
+    return TimezoneFinder()
+
+
 def get_timezone_UTC_offset(lat: float, long: float) -> float:
     """
     Get the timezone offset from UTC at a given latitude and longitude.
@@ -63,7 +71,7 @@ def get_timezone_UTC_offset(lat: float, long: float) -> float:
         e.g., -3.5 (for Newfoundland, Canada)
     """
 
-    tz_str = TimezoneFinder().timezone_at(lng=long, lat=lat)
+    tz_str = _get_timezone_finder().timezone_at(lng=long, lat=lat)
     if tz_str is None:
         raise ValueError(f"Could not determine timezone for coordinates: lat={lat}, long={long}")
     tz = pytz.timezone(tz_str)
