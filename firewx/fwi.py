@@ -99,7 +99,7 @@ def compute_daily_fwi_for_year(config, dataset_object, year):
         precipitation = precipitation_24hr[i]
 
         if dt == first_active_day:
-            ffmc, dmc, dc = get_moisture_code_starting_values(config, dataset_object, year)
+            ffmc, dmc, dc = get_moisture_code_starting_values(config)
             if np.isnan([ffmc, dmc, dc]).any():
                 raise ValueError(f"NaN starting values for year {year}.")
         ffmc = fine_fuel_moisture_code(ffmc, temperature, relative_humidity, wind_speed, precipitation)
@@ -202,7 +202,7 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
     dataframe_combined_masked = dataframe_combined[fire_season_mask]
 
     # Calculate FWIs
-    FFMC_startup, DMC_startup, DC_startup = get_moisture_code_starting_values(config, dataset_object, year)
+    FFMC_startup, DMC_startup, DC_startup = get_moisture_code_starting_values(config)
     dataframe_hourlyFWI = hFWI(
         dataframe_combined_masked,
         ffmc_old = FFMC_startup,
@@ -248,38 +248,20 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
     return dataframe_combined
 
 
-def get_moisture_code_starting_values(config, dataset_object, year):
+def get_moisture_code_starting_values(config):
     """
     Get the starting values for the moisture codes (FFMC, DMC, DC) for a given fire season.
 
     Parameters:
     config: Configuration object containing default values for the moisture codes.
-    dataset_object: Dataset object containing startup data.
-    year (int): Year for which to retrieve the starting values.
 
     Returns:
     tuple: A tuple containing the starting values for FFMC, DMC, and DC.
     """
 
-    startup_data = dataset_object.startup_data[dataset_object.startup_data['year'] == year]
-
-    # check if ffmc_startup column exists in the startup data
-    if 'ffmc_startup' in startup_data.columns and not pd.isna(startup_data['ffmc_startup'].values[0]):
-        ffmc_startup = startup_data['ffmc_startup'].values[0]
-    else:
-        logging.info(f"No startup values provided for FFMC for year {year}; using default.")
-        ffmc_startup = config.FFMC_default
-
-    if 'dmc_startup' in startup_data.columns and not pd.isna(startup_data['dmc_startup'].values[0]):
-        dmc_startup = startup_data['dmc_startup'].values[0]
-    else:
-        logging.info(f"No startup values provided for DMC for year {year}; using default.")
-        dmc_startup = config.DMC_default
-
-    if 'dc_startup' in startup_data.columns and not pd.isna(startup_data['dc_startup'].values[0]):
-        dc_startup = startup_data['dc_startup'].values[0]
-    else:
-        logging.info(f"No startup values provided for DC for year {year}; using default.")
-        dc_startup = config.DC_default
-
-    return ffmc_startup, dmc_startup, dc_startup
+    startup_codes = (
+        config.FFMC_default,
+        config.DMC_default,
+        config.DC_default,
+    )
+    return startup_codes
