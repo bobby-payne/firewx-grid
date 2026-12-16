@@ -6,7 +6,7 @@ from .data_io import (
 from .data_proc import (
     convert_dataset_UTC_to_LST,
     select_time_range,
-    select_nearest_gridpoint,
+    select_gridpoint,
     convert_dataset_longitude_range,
     apply_transform,
     apply_unit_conversion,
@@ -70,7 +70,7 @@ class DatasetLocation:
             dataset = dataset.copy()
 
             # Preprocessing for longitude and grid point selection
-            dataset = select_nearest_gridpoint(self.config, dataset, self.latitude, self.longitude)
+            dataset = select_gridpoint(self.config, dataset, self.latitude, self.longitude)
 
             # Preprocessing for time conversion and time range selection
             # NOTE: Converting to LST assumes select_nearest_gridpoint has been applied

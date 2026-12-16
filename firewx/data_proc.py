@@ -1,6 +1,5 @@
 import logging
 import numpy as np
-from haversine import haversine_vector
 
 
 def convert_dataset_UTC_to_LST(config, dataset, utc_offset):
@@ -66,61 +65,82 @@ def select_time_range(config, dataset, start_year, final_year):
     return dataset.sel({time_coordinate_name: slice(start_datetime, final_datetime)})
 
 
-def select_nearest_gridpoint(config, dataset, latitude, longitude):
+def select_gridpoint(config, dataset, latitude, longitude, atol=1e-5):
     """
-    Select the grid point nearest to (latitude, longitude).
+    Select the grid point whose coordinates match the given latitude and longitude.
+    Raises a ValueError if there is no matching grid point, or if more than one matches.
 
-    Handles both regular grids (1D latitude/longitude coordinates that are
-    themselves dimensions) and curvilinear/rotated grids (2D latitude and
-    longitude coordinates that are functions of the grid's own dimensions,
-    e.g. rlat/rlon).
+    Supports both:
+      - 1D coordinates: latitude(latitude), longitude(longitude) as dimension coordinates
+      - 2D coordinates: latitude(y, x), longitude(y, x) on a curvilinear/projected grid
 
-    Assumes longitudes have already been converted to [-180, 180) where
-    necessary (see convert_dataset_longitude_range).
+    Parameters
+    ----------
+    config : Config
+        Configuration object containing the latitude/longitude coordinate names.
+    dataset : xarray.Dataset
+        The dataset containing the grid points.
+    latitude, longitude : float
+        Target coordinates. Longitude must use the same convention as the dataset.
+    atol : float, optional
+        Absolute tolerance (in degrees) for a coordinate to count as "exactly"
+        matching. This only absorbs floating-point representation error
+        (e.g., float32 grid vs. float64 CSV values), not real offsets.
+
+    Returns
+    -------
+    xarray.Dataset
+        The dataset at the matching grid point.
     """
+    lat_coord = dataset[config.latitude_coordinate_name]
+    lon_coord = dataset[config.longitude_coordinate_name]
 
-    lat_name = config.latitude_coordinate_name
-    lon_name = config.longitude_coordinate_name
-    lat_coord = dataset[lat_name]
-    lon_coord = dataset[lon_name]
+    if lat_coord.ndim == 1 and lon_coord.ndim == 1:
+        lat_matches = np.flatnonzero(np.isclose(lat_coord.values, latitude, rtol=0, atol=atol))
+        lon_matches = np.flatnonzero(np.isclose(lon_coord.values, longitude, rtol=0, atol=atol))
 
-    if lat_coord.ndim == 1:
-        
-        # Case: Regular grid... independent nearest lookups along each axis
-        nearest_lat = lat_coord.sel({lat_name: latitude}, method='nearest').item()
-        nearest_lon = lon_coord.sel({lon_name: longitude}, method='nearest').item()
+        if len(lat_matches) == 0 or len(lon_matches) == 0:
+            raise ValueError(
+                f"No grid point found at latitude={latitude}, longitude={longitude} "
+                f"(latitude match: {len(lat_matches) > 0}, longitude match: {len(lon_matches) > 0})."
+            )
+        if len(lat_matches) > 1 or len(lon_matches) > 1:
+            raise ValueError(
+                f"Multiple grid points match latitude={latitude}, longitude={longitude}."
+            )
 
-        dataset_gridpt = dataset.sel({lat_name: nearest_lat, lon_name: nearest_lon})
+        indexers = {
+            lat_coord.dims[0]: int(lat_matches[0]),
+            lon_coord.dims[0]: int(lon_matches[0]),
+        }
 
-    elif lat_coord.ndim == 2:
-
-        # Case: curvilinear grid... compute distance from the target to every cell
+    elif lat_coord.ndim == 2 and lon_coord.ndim == 2:
         if lat_coord.dims != lon_coord.dims:
             raise ValueError(
-                f"2D coordinates '{lat_name}' {lat_coord.dims} and '{lon_name}' {lon_coord.dims} "
-                "must share the same dimensions."
+                f"2D latitude and longitude coordinates must share dimensions, "
+                f"got {lat_coord.dims} and {lon_coord.dims}."
             )
-        y_dim, x_dim = lat_coord.dims
 
-        cell_points = np.column_stack((lat_coord.values.ravel(), lon_coord.values.ravel()))
-        distances = haversine_vector(
-            [(latitude, longitude)], cell_points, unit='deg', comb=True
-        ).ravel()
+        match_mask = (
+            np.isclose(lat_coord.values, latitude, rtol=0, atol=atol)
+            & np.isclose(lon_coord.values, longitude, rtol=0, atol=atol)
+        )
+        matches = np.argwhere(match_mask)
 
-        flat_idx = np.nanargmin(distances)           # ignores NaN (masked) cells
-        idx = np.unravel_index(flat_idx, lat_coord.shape)
+        if len(matches) == 0:
+            raise ValueError(f"No grid point found at latitude={latitude}, longitude={longitude}.")
+        if len(matches) > 1:
+            raise ValueError(f"Multiple grid points match latitude={latitude}, longitude={longitude}.")
 
-        nearest_lat = lat_coord.values[idx]
-        nearest_lon = lon_coord.values[idx]
+        indexers = dict(zip(lat_coord.dims, (int(i) for i in matches[0])))
 
-        dataset_gridpt = dataset.isel({y_dim: idx[0], x_dim: idx[1]})
+    else:
+        raise ValueError(
+            "Latitude and longitude coordinates must both be 1D or both be 2D; "
+            f"got {lat_coord.ndim}D and {lon_coord.ndim}D."
+        )
 
-
-    # add nearest lat and lon to target as attributes and return
-    dataset_gridpt.attrs["latitude_nearest"] = float(nearest_lat)
-    dataset_gridpt.attrs["longitude_nearest"] = float(nearest_lon)
-
-    return dataset_gridpt
+    return dataset.isel(indexers)
 
 
 def convert_longitude_range(longitude, to_centered: bool = True):
