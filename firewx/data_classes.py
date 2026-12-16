@@ -1,7 +1,6 @@
 import logging
 
 from .data_io import (
-    open_location_parameters,
     get_wx_data,
 )
 from .data_proc import (
@@ -19,7 +18,7 @@ from .utils import (
 )
 
 
-class DatasetModel:
+class DatasetFull:
     
     def __init__(self, config):
 
@@ -28,29 +27,21 @@ class DatasetModel:
         for key, value in self.config.data.items():
             setattr(self, key, value)
 
-        # Read in location parameters
-        self.location_parameters = open_location_parameters(self.config)
-        self.number_of_locations = len(self.location_parameters.groupby(["latitude", "longitude"]))
-
         # Open weather data, do pre-processing, load into memory, then set as attributes of the instance
         self.wx_data_dict = get_wx_data(self.config)
 
 
-    def iter_location(self):
-        """
-        Iterate over each unique location (latitude, longitude) in the location parameters.
-        For each location, set the corresponding attributes and yield the instance.
-        """
+class DatasetLocation:
 
-        # Iterate over unique latitude and longitude combinations in the location parameters
-        for (latitude, longitude), startup_data in (
-                    self.location_parameters.groupby(["latitude", "longitude"])
-                ):
-            self.latitude = latitude
-            self.longitude = longitude
-            self.startup_data = startup_data
-            self.utc_offset = get_timezone_UTC_offset(latitude, longitude)
-            yield self
+    def __init__(self, dataset_obj, latitude, longitude):
+
+        # Each config parameter becomes an attribute of the instance
+        self.latitude = latitude
+        self.longitude = longitude
+        self.utc_offset = get_timezone_UTC_offset(latitude, longitude)
+
+        for key, value in dataset_obj.config.data.items():
+            setattr(self, key, value)
 
 
     def process_data_for_location(self):
@@ -63,10 +54,6 @@ class DatasetModel:
 
         time_coordinate_name = self.time_coordinate_name
 
-        # check if latitude and longitude are set
-        if not hasattr(self, "latitude") or not hasattr(self, "longitude"):
-            raise ValueError("Latitude and longitude must be set before processing data for the location.")
-
         for var_name, dataset in self.wx_data_dict.items():
 
             dataset = dataset.copy()
@@ -75,8 +62,6 @@ class DatasetModel:
             if self.longitude_convention == [0, 360]:
                 dataset = convert_dataset_longitude_range(self.config, dataset, to_centered=True)
             dataset = select_nearest_gridpoint(self.config, dataset, self.latitude, self.longitude)
-            self.latitude_nearest = dataset.attrs["latitude_nearest"]
-            self.longitude_nearest = dataset.attrs["longitude_nearest"]
 
             # Preprocessing for time conversion and time range selection
             # NOTE: Converting to LST assumes select_nearest_gridpoint has been applied
