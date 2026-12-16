@@ -6,7 +6,6 @@
 # General IO
 # ------------------------------------------
 
-path_to_location_parameters: "/sapho/rpayne/firewx/example_startups.csv"       # Path to CSV file containing lat/lons to calculate FWIs for, and other info as detailed in the README
 output_directory: "/sapho/rpayne/output_firewx"
 lazy_load_data: false
 
@@ -16,9 +15,8 @@ lazy_load_data: false
 
 dataset_name: "usask-wrf"
 cffwis_version: "FWI1987"     # choose from ["FWI1987", "FWI2025"]
-crop:                         # crop dataset to [start_year, final_year], inclusive.
-  start_year: null
-  final_year: null
+start_year: 2000
+final_year: 2002
 
 # ------------------------------------------
 # FWI calculation & overwintering
@@ -30,7 +28,3 @@ DC_default: 15.0
 season_consecutive_days: 3
 season_start_temp: 12.0
 season_stop_temp: 5.0
-
-overwinter: false
-carry_over_fraction: 1.0
-wetting_efficiency_fraction: 0.75
