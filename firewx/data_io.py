@@ -1,5 +1,3 @@
-import os
-import logging
 import xarray as xr
 from glob import glob
 
@@ -62,22 +60,3 @@ def get_wx_data(config, **kwargs):
             "relative_humidity_2m": open_mfdataset_eager(config.relative_humidity_2m['path'], **kwargs),
             "precip_accumulation_1hr": open_mfdataset_eager(config.precip_accumulation_1hr['path'], **kwargs),
         }
-
-
-def save_fwi_data(fwi_data, output_directory, file_name="fwi_data.csv", **kwargs):
-    """Save FWI data to a CSV file.
-
-    Args:
-        fwi_data (pd.DataFrame): DataFrame containing FWI data.
-        output_directory (str): Directory to save the output CSV file.
-        file_name (str, optional): Name of the output CSV file. Default is "fwi_data.csv".
-        **kwargs: Additional keyword arguments forwarded to
-            pd.DataFrame.to_csv().
-    """
-    os.makedirs(output_directory, exist_ok=True)
-    output_path = os.path.join(output_directory, file_name)
-    try: 
-        fwi_data.to_csv(output_path, **kwargs)
-    except Exception as e:
-        logging.error(f"Failed to save FWI data: {e}")
-        raise
