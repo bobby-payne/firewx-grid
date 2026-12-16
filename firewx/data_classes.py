@@ -30,6 +30,18 @@ class DatasetFull:
         # Open weather data, do pre-processing, load into memory, then set as attributes of the instance
         self.wx_data_dict = get_wx_data(self.config)
 
+        # Get latitude/longitude
+        for i, (_, dataset) in enumerate(self.wx_data_dict.items()):
+
+            # Convert longitude to appropriate convection
+            if self.longitude_convention == [0, 360]:
+                dataset = convert_dataset_longitude_range(self.config, dataset, to_centered=True)
+
+            # Assumes all input wx variables share the same latitude/longitude grid
+            if i == 0:
+                self.longitude_values = dataset[self.longitude_coordinate_name].values
+                self.latitude_values = dataset[self.latitude_coordinate_name].values
+
 
 class DatasetLocation:
 
@@ -47,7 +59,6 @@ class DatasetLocation:
     def process_data_for_location(self):
         """
         Process weather data for the current location (latitude, longitude) set in the instance.
-        (see iterate_location for how the location is set.)
         Applies preprocessing, transformations, and unit conversions to each dataset.
         Sets the processed datasets as attributes of the instance.
         """
@@ -59,8 +70,6 @@ class DatasetLocation:
             dataset = dataset.copy()
 
             # Preprocessing for longitude and grid point selection
-            if self.longitude_convention == [0, 360]:
-                dataset = convert_dataset_longitude_range(self.config, dataset, to_centered=True)
             dataset = select_nearest_gridpoint(self.config, dataset, self.latitude, self.longitude)
 
             # Preprocessing for time conversion and time range selection
