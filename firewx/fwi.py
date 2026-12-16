@@ -84,12 +84,12 @@ def compute_daily_fwi_for_year(config, dataset_object, year):
 
     for i, dt in enumerate(datetimes):
         if not fire_season_mask[i]:
-            ffmc_arr.append(None)
-            dmc_arr.append(None)
-            dc_arr.append(None)
-            isi_arr.append(None)
-            bui_arr.append(None)
-            fwi_arr.append(None)
+            ffmc_arr.append(np.nan)
+            dmc_arr.append(np.nan)
+            dc_arr.append(np.nan)
+            isi_arr.append(np.nan)
+            bui_arr.append(np.nan)
+            fwi_arr.append(np.nan)
             continue
 
         temperature = air_temperature_2m[i]
