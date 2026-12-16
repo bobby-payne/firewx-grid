@@ -1,9 +1,6 @@
 import time
 import logging
 import pytz
-import os
-import sys
-from types import SimpleNamespace
 from timezonefinder import TimezoneFinder
 from datetime import datetime
 from functools import wraps

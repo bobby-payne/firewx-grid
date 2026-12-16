@@ -1,7 +1,6 @@
-
 import logging
 import numpy as np
-from haversine import haversine, haversine_vector
+from haversine import haversine_vector
 
 
 def convert_dataset_UTC_to_LST(config, dataset, utc_offset):

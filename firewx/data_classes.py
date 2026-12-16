@@ -1,5 +1,4 @@
 import logging
-from os import path
 
 from .data_io import (
     open_location_parameters,
