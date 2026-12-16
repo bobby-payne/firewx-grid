@@ -21,9 +21,12 @@ class Config:
             self.data[key] = value
 
     def __getattr__(self, key):
-        if key == "data":
-            return super().__getattribute__(key)
+        if key == "data" or key.startswith("__"):
+            raise AttributeError(key)
         return self.data.get(key)
+
+    def __getstate__(self): return self.data
+    def __setstate__(self, state): object.__setattr__(self, "data", state)
 
 
 # Singleton pattern to avoid rereading the config every time
