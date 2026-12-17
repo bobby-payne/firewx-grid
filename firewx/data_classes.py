@@ -42,6 +42,9 @@ class DatasetFull:
                 self.longitude_values = dataset[self.longitude_coordinate_name].values
                 self.latitude_values = dataset[self.latitude_coordinate_name].values
 
+            # Store
+            self.wx_data_dict[var_name] = dataset
+
 
 class DatasetLocation:
 
