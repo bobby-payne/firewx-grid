@@ -1,3 +1,5 @@
+import os
+import logging
 import xarray as xr
 from glob import glob
 
@@ -60,3 +62,20 @@ def get_wx_data(config, **kwargs):
             "relative_humidity_2m": open_mfdataset_eager(config.relative_humidity_2m['path'], **kwargs),
             "precip_accumulation_1hr": open_mfdataset_eager(config.precip_accumulation_1hr['path'], **kwargs),
         }
+
+
+def save_fwi_data(fwi_dataset, output_directory, file_name="fwi_data.nc"):
+    """Save FWI data to a netcdf file.
+
+    Args:
+        fwi_data (xr.Dataset): Dataset containing FWI data.
+        output_directory (str): Directory to save the output netcdf file.
+        file_name (str, optional): Name of the output netcdf file. Default is "fwi_data.nc".
+    """
+    os.makedirs(output_directory, exist_ok=True)
+    output_path = os.path.join(output_directory, file_name)
+    try: 
+        fwi_dataset.to_netcdf(output_path)
+    except Exception as e:
+        logging.error(f"Failed to save FWI data: {e}")
+        raise
