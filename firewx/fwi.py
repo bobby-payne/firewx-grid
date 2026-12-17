@@ -22,7 +22,7 @@ def compute_fwi(config, dataset_object):
     dataset_object: Dataset object containing the necessary meteorological data.
 
     Returns:
-    pd.DataFrame: DataFrame containing the FWI and its components for all years, indexed by date.
+    xr.Dataset: Dataset containing the FWI and its components for all years.
     """
 
     fwi_df_dict = {}
@@ -47,7 +47,10 @@ def compute_fwi(config, dataset_object):
             raise ValueError(f"Unrecognized CFFWIS version: {cffwis_version}")
 
     # combine all yearly dataframes into a single dataframe
-    return pd.concat(fwi_df_dict.values())
+    fwi_df_full = pd.concat(fwi_df_dict.values())
+
+    # convert to xarray dataset and return
+    return convert_fwi_dataframe_to_dataset(config, fwi_df_full)
 
 
 def compute_daily_fwi_for_year(config, dataset_object, year):
@@ -233,14 +236,10 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
         'lat',
         'long',
         ])
-
-    # Drop lat and long from wx dataframe and replace with latitude, longitude, latitude_nearest, longitude_nearest
-    dataframe_combined = dataframe_combined.drop(columns=[
-        'lat',
-        'long',
-    ])
-    dataframe_combined["latitude"] = latitude
-    dataframe_combined["longitude"] = longitude
+    dataframe_combined.rename({
+        "lat": "latitude",
+        "long": "longitude"
+    })
 
     # concatenate with the weather dataframe
     dataframe_combined = pd.concat([dataframe_combined, dataframe_hourlyFWI], axis=1)
@@ -265,3 +264,23 @@ def get_moisture_code_starting_values(config):
         config.DC_default,
     )
     return startup_codes
+
+
+def convert_fwi_dataframe_to_dataset(config, df):
+    """One location's FWI DataFrame -> Dataset with dims (time, latitude, longitude)."""
+    time_name = config.time_coordinate_name
+
+    lat = df["latitude"].iloc[0]
+    lon = df["longitude"].iloc[0]
+
+    df = df.drop(columns=["latitude", "longitude"])
+    df.index.name = time_name
+
+    ds = df.to_xarray()
+
+    for v in ds.data_vars:
+        ds[v] = ds[v].astype("int8" if v == "fire_season_mask" else "float32")
+
+    ds = ds.expand_dims(latitude=[lat], longitude=[lon])
+
+    return ds
