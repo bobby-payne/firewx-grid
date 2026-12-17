@@ -31,7 +31,7 @@ class DatasetFull:
         self.wx_data_dict = get_wx_data(self.config)
 
         # Get latitude/longitude
-        for i, (_, dataset) in enumerate(self.wx_data_dict.items()):
+        for i, (var_name, dataset) in enumerate(self.wx_data_dict.items()):
 
             # Convert longitude to appropriate convection
             if self.longitude_convention == [0, 360]:
@@ -52,7 +52,9 @@ class DatasetLocation:
         self.longitude = longitude
         self.utc_offset = get_timezone_UTC_offset(latitude, longitude)
 
-        for key, value in dataset_obj.config.data.items():
+        self.wx_data_dict = dataset_obj.wx_data_dict
+        self.config = dataset_obj.config
+        for key, value in self.config.data.items():
             setattr(self, key, value)
 
 
@@ -65,7 +67,7 @@ class DatasetLocation:
 
         time_coordinate_name = self.time_coordinate_name
 
-        for var_name, dataset in self.wx_data_dict.items():
+        for i, (var_name, dataset) in enumerate(self.wx_data_dict.items()):
 
             dataset = dataset.copy()
 
@@ -77,6 +79,11 @@ class DatasetLocation:
             if self.timezone == 'UTC':
                 dataset = convert_dataset_UTC_to_LST(self.config, dataset, self.utc_offset)  
             dataset = select_time_range(self.config, dataset, self.crop["start_year"], self.crop["final_year"])
+
+            # Retrieve post-crop start year and end year (assumes all vars share same time coord & range)
+            if i == 0:
+                self.start_year = dataset[self.time_coordinate_name].dt.year.min()
+                self.final_year = dataset[self.time_coordinate_name].dt.year.max()
 
             # Apply transformations and unit conversions
             dataset = apply_transform(self.config, var_name, dataset)

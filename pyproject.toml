@@ -16,7 +16,6 @@ dependencies = [
     "pyyaml>=6.0.3",
     "pytz>=2026.6",
     "timezonefinder>=9.2.0",
-    "haversine>=2.9.0",
     "cffdrs @ git+https://github.com/cffdrs/cffdrs_py@2480d4351e7f63efd3060c4ef5afc86b19cd3d74",
     "cffdrs_ng @ git+https://github.com/bobby-payne/cffdrs-ng"
 ]
@@ -25,7 +24,7 @@ dependencies = [
 where = ["."]
 
 [project.scripts]
-firewx = "firewx.cli:main"
+firewx-grid = "firewx.cli:main"
 
 [project.optional-dependencies]
 dev = [

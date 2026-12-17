@@ -1,5 +1,5 @@
 import logging
-import numpy as np
+import time
 
 from .configuration import get_config
 from .utils import initialize_logger, track_execution_time, get_coordinate_pairs
@@ -28,6 +28,7 @@ def main():
 
     for (latitude, longitude) in coordinate_pairs:
 
+        print(latitude, longitude)
         # create dataset object specifically for the given location
         dataset_loc = DatasetLocation(dataset, latitude, longitude)
 

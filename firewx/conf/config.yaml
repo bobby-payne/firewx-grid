@@ -15,8 +15,9 @@ lazy_load_data: false
 
 dataset_name: "usask-wrf"
 cffwis_version: "FWI1987"     # choose from ["FWI1987", "FWI2025"]
-start_year: 2000
-final_year: 2002
+crop:                         # crop dataset to [start_year, final_year], inclusive.
+  start_year: 2001
+  final_year: 2002
 
 # ------------------------------------------
 # FWI calculation & overwintering

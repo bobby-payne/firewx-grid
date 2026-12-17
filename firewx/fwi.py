@@ -26,7 +26,14 @@ def compute_fwi(config, dataset_object):
     """
 
     fwi_df_dict = {}
-    for year in dataset_object.startup_data['year'].unique():
+
+    # year range over which to calculate fwis
+    year_range = np.arange(
+        dataset_object.start_year,
+        dataset_object.final_year + 1,
+        )
+    
+    for year in year_range:
 
         cffwis_version = dataset_object.cffwis_version.upper()
 
@@ -75,8 +82,7 @@ def compute_daily_fwi_for_year(config, dataset_object, year):
         {time_coordinate_name: slice(f"{year}-01-01", f"{year}-12-31")}).values
     precipitation_24hr = dataset_object.precip_accumulation_24hr[prec_name].sel(
         {time_coordinate_name: slice(f"{year}-01-01", f"{year}-12-31")}).values
-    latitude, latitude_nearest = dataset_object.latitude, dataset_object.latitude_nearest
-    longitude, longitude_nearest = dataset_object.longitude, dataset_object.longitude_nearest
+    latitude, longitude = dataset_object.latitude, dataset_object.longitude
     first_active_day = datetimes[np.argmax(fire_season_mask)]
 
     # Loop over all datetimes; if fire season mask is true, then calculate FWIs.
@@ -102,8 +108,8 @@ def compute_daily_fwi_for_year(config, dataset_object, year):
             if np.isnan([ffmc, dmc, dc]).any():
                 raise ValueError(f"NaN starting values for year {year}.")
         ffmc = fine_fuel_moisture_code(ffmc, temperature, relative_humidity, wind_speed, precipitation)
-        dmc = duff_moisture_code(dmc, temperature, relative_humidity, precipitation, latitude_nearest, dt.month)
-        dc = drought_code(dc, temperature, relative_humidity, precipitation, latitude_nearest, dt.month)
+        dmc = duff_moisture_code(dmc, temperature, relative_humidity, precipitation, latitude, dt.month)
+        dc = drought_code(dc, temperature, relative_humidity, precipitation, latitude, dt.month)
 
         isi = initial_spread_index(ffmc, wind_speed, fbp_mod=False)
         bui = buildup_index(dmc, dc)
@@ -121,8 +127,6 @@ def compute_daily_fwi_for_year(config, dataset_object, year):
         {
             "latitude": latitude,
             "longitude": longitude,
-            "latitude_nearest": latitude_nearest,
-            "longitude_nearest": longitude_nearest,
             "fire_season_mask": fire_season_mask,
             "ws": wind_speed_10m,
             "temp": air_temperature_2m,
@@ -173,8 +177,7 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
         {time_coordinate_name: slice(f"{year}-01-01-00", f"{year}-12-31-23")}).values
     precipitation_1hr = dataset_object.precip_accumulation_1hr[prec_name].sel(
         {time_coordinate_name: slice(f"{year}-01-01-00", f"{year}-12-31-23")}).values
-    latitude, latitude_nearest = dataset_object.latitude, dataset_object.latitude_nearest
-    longitude, longitude_nearest = dataset_object.longitude, dataset_object.longitude_nearest
+    latitude, longitude = dataset_object.latitude, dataset_object.longitude
     UTC_offset = dataset_object.utc_offset
 
     # Combine weather variables into a single dataframe and index with times
@@ -185,8 +188,8 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
         "rh": relative_humidity_2m,
         "ws": wind_speed_10m,
         "prec": precipitation_1hr,
-        "lat": latitude_nearest,
-        "long": longitude_nearest,
+        "lat": latitude,
+        "long": longitude,
         "timezone": UTC_offset,
     })
     dataframe_combined = dataframe_combined.reindex(range(len(datetimes)))
@@ -238,8 +241,6 @@ def compute_hourly_fwi_for_year(config, dataset_object, year):
     ])
     dataframe_combined["latitude"] = latitude
     dataframe_combined["longitude"] = longitude
-    dataframe_combined["latitude_nearest"] = latitude_nearest
-    dataframe_combined["longitude_nearest"] = longitude_nearest
 
     # concatenate with the weather dataframe
     dataframe_combined = pd.concat([dataframe_combined, dataframe_hourlyFWI], axis=1)
